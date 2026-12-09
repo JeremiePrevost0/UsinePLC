@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini-Usine Virtuelle — Simulateur PLC (OpenPLC v4)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">SCADA 2D</span>
+      <div>
+        <h1>Mini-Usine Virtuelle — Convoyage &amp; Tri Automatisé</h1>
+        <p class="subtitle">Simulateur d'entrées/sorties industrielles en Modbus TCP (Mode A • Port 5020)</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div id="plcStatusBadge" class="status-pill waiting">
+        <span class="dot"></span>
+        <span id="plcStatusText">En attente d'OpenPLC (:5020)</span>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Mode de pilotage">
+        <button id="btnModePlc" class="mode-btn active" type="button">Piloté par PLC</button>
+        <button id="btnModeManual" class="mode-btn" type="button">Test Manuel</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="modbusWarningBanner" class="warning-banner hidden"></div>
+
+  <nav class="tabs-bar">
+    <button class="tab-btn active" data-tab="factory" type="button">Vue Usine &amp; Pupitre</button>
+    <button class="tab-btn" data-tab="iomap" type="button">Aide-Mémoire Adresses I/O (OpenPLC v4)</button>
+    <button class="tab-btn" data-tab="tutorial" type="button">Tutoriel Débutant Étape par Étape</button>
+  </nav>
+
+  <!-- ONGLET 1 : VUE USINE & PUPITRE -->
+  <main id="tab-factory" class="tab-panel active">
+    <section class="canvas-card">
+      <div class="canvas-wrapper">
+        <canvas id="factoryCanvas" width="1000" height="420"></canvas>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-box">
+          <span class="kpi-label">Sorties Conformes (Physique vs PLC <code>%QW0</code>)</span>
+          <div class="kpi-values">
+            <span>Réel : <strong id="statGoodPhysical">0</strong></span>
+            <span class="sep">|</span>
+            <span>PLC : <strong id="statGoodPlc" class="accent-cyan">0</strong></span>
+          </div>
+          <span id="statMissedDefects" class="kpi-alert hidden">0 défaut non trié !</span>
+        </div>
+
+        <div class="kpi-box">
+          <span class="kpi-label">Rejets Éjectés (Physique vs PLC <code>%QW1</code>)</span>
+          <div class="kpi-values">
+            <span>Réel : <strong id="statRejectPhysical">0</strong></span>
+            <span class="sep">|</span>
+            <span>PLC : <strong id="statRejectPlc" class="accent-amber">0</strong></span>
+          </div>
+          <span id="statWrongRejects" class="kpi-alert hidden">0 conforme rejeté !</span>
+        </div>
+
+        <div class="kpi-box">
+          <span class="kpi-label">Télémétrie Modbus TCP (Esclave <code>:5020</code>)</span>
+          <div class="kpi-values">
+            <span>Trames : <strong id="statModbusFrames">0</strong></span>
+            <span class="sep">|</span>
+            <span id="statModbusFcs" class="mono-small">Aucune trame reçue</span>
+          </div>
+        </div>
+
+        <div class="kpi-actions">
+          <button id="btnResetFactory" class="btn-secondary" type="button">Réinitialiser l'Usine</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="dashboard-grid">
+      <!-- CARTE 1 : PUPITRE OPÉRATEUR -->
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>1. Pupitre Opérateur</h2>
+          <span class="hint">Maintenir ou cliquer</span>
+        </div>
+
+        <div class="operator-buttons">
+          <button id="btnOpStart" class="op-btn start" type="button">
+            <span class="op-led" id="ledBtnStart"></span>
+            <span class="op-title">MARCHE</span>
+            <code>%IX0.0 (BTN_START)</code>
+          </button>
+
+          <button id="btnOpStop" class="op-btn stop" type="button">
+            <span class="op-led" id="ledBtnStop"></span>
+            <span class="op-title">ARRÊT</span>
+            <code>%IX0.1 (BTN_STOP)</code>
+          </button>
+
+          <button id="btnOpReset" class="op-btn reset" type="button">
+            <span class="op-led" id="ledBtnReset"></span>
+            <span class="op-title">RESET</span>
+            <code>%IX0.2 (BTN_RESET)</code>
+          </button>
+
+          <button id="btnOpEstop" class="op-btn estop armed" type="button">
+            <span class="estop-icon">🛑</span>
+            <span class="op-title" id="estopTitle">ARRÊT D'URGENCE</span>
+            <code id="estopStateText">%IX0.3 = 1 (Armé / Normal)</code>
+          </button>
+        </div>
+
+        <!-- Panneau affiché uniquement en Mode Test Manuel -->
+        <div id="manualOverrideBox" class="manual-box hidden">
+          <h3>Forçage Manuel des Actionneurs (Sans PLC)</h3>
+          <p class="manual-note">Activez les sorties ci-dessous pour observer la mécanique et les capteurs avant de coder OpenPLC :</p>
+          <div class="manual-toggles" id="manualTogglesContainer"></div>
+        </div>
+
+        <div class="spawner-section">
+          <h3>Arrivée des Colis sur le Convoyeur</h3>
+          <div class="spawn-buttons">
+            <button id="btnSpawnGood" class="btn-action good" type="button">+ Boîte Conforme</button>
+            <button id="btnSpawnDefect" class="btn-action defect" type="button">+ Boîte Défectueuse</button>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkAutoSpawn" checked />
+            <span>Arrivée automatique quand le tapis tourne</span>
+          </label>
+
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Taux de boîtes défectueuses</span>
+              <strong id="lblDefectRate">35%</strong>
+            </div>
+            <input type="range" id="rngDefectRate" min="0" max="100" step="5" value="35" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Intervalle entre deux boîtes</span>
+              <strong id="lblSpawnInterval">3.2 s</strong>
+            </div>
+            <input type="range" id="rngSpawnInterval" min="1600" max="6500" step="200" value="3200" />
+          </div>
+        </div>
+      </div>
+
+      <!-- CARTE 2 : SIMULATION DE PANNES & ANOMALIES -->
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>2. Injection de Pannes &amp; Anomalies</h2>
+          <button id="btnClearFaults" class="btn-small" type="button">Tout réparer</button>
+        </div>
+        <p class="card-desc">
+          Déclenchez des incidents réalistes pour vérifier que votre programme PLC sécurise la ligne, coupe le moteur et allume l'alarme rouge.
+        </p>
+
+        <div class="fault-list">
+          <button id="btnFaultJam" class="fault-btn" type="button">
+            <div class="fault-head">
+              <strong>Bourrage mécanique colis</strong>
+              <span class="fault-badge" id="badgeFaultJam">Inactif</span>
+            </div>
+            <small>Coince physiquement une boîte sous un capteur alors que le moteur tourne (à détecter via timer <code>TON</code>).</small>
+          </button>
+
+          <button id="btnFaultThermal" class="fault-btn" type="button">
+            <div class="fault-head">
+              <strong>Surchauffe moteur (Relais thermique)</strong>
+              <span class="fault-badge" id="badgeFaultThermal">Inactif</span>
+            </div>
+            <small>Passe <code>%IX1.1 (MOTOR_THERMAL_FAULT)</code> à <code>1</code> et coupe l'entraînement mécanique du tapis.</small>
+          </button>
+
+          <button id="btnFaultPusher" class="fault-btn" type="button">
+            <div class="fault-head">
+              <strong>Blocage mécanique du vérin pousseur</strong>
+              <span class="fault-badge" id="badgeFaultPusher">Inactif</span>
+            </div>
+            <small>Bloque la tige à mi-course : le capteur <code>%IX1.0 (PUSHER_EXTENDED)</code> n'est jamais atteint.</small>
+          </button>
+
+          <div class="sensor-fault-card">
+            <div class="fault-head">
+              <strong>Défaillance électrique d'un capteur</strong>
+              <span class="fault-badge" id="badgeFaultSensor">Aucun</span>
+            </div>
+            <small>Simule un capteur optique encrassé (bloqué à <code>1</code>) ou un fil coupé (bloqué à <code>0</code>).</small>
+            <div class="sensor-fault-controls">
+              <select id="selSensorFaultTarget">
+                <option value="NONE">-- Aucun capteur en panne --</option>
+                <option value="SENS_ENTRY">%IX0.4 — Capteur Entrée</option>
+                <option value="SENS_INSPECT">%IX0.5 — Capteur Poste de Tri</option>
+                <option value="SENS_DEFECT">%IX0.6 — Capteur Défaut</option>
+                <option value="SENS_EXIT">%IX0.7 — Capteur Sortie</option>
+                <option value="PUSHER_EXTENDED">%IX1.0 — Fin de Course Vérin</option>
+              </select>
+              <select id="selSensorFaultMode">
+                <option value="STUCK_1">Bloqué à 1 (Encrassé / Court-circuit)</option>
+                <option value="STUCK_0">Bloqué à 0 (Câble coupé)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="events-box">
+          <h3>Journal des Événements Usine</h3>
+          <ul id="eventsList" class="events-list"></ul>
+        </div>
+      </div>
+
+      <!-- CARTE 3 : INSPECTEUR I/O EN DIRECT -->
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>3. Inspecteur d'Entrées / Sorties PLC</h2>
+          <span class="hint">Temps réel (20 Hz)</span>
+        </div>
+
+        <div class="io-section">
+          <h3>Entrées Automate — Discrete Inputs (<code>FC02</code>)</h3>
+          <div id="inputsMonitorList" class="io-list"></div>
+        </div>
+
+        <div class="io-section">
+          <h3>Sorties Automate — Coils (<code>FC15</code>)</h3>
+          <div id="outputsMonitorList" class="io-list"></div>
+        </div>
+
+        <div class="io-section">
+          <h3>Registres Mots — Holding Registers (<code>FC16</code>)</h3>
+          <div id="registersMonitorList" class="io-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ONGLET 2 : AIDE-MÉMOIRE ADRESSES I/O -->
+  <section id="tab-iomap" class="tab-panel">
+    <div class="doc-container">
+      <h2>Configuration du Remote Device dans OpenPLC Editor v4 (Mode A)</h2>
+      <p>
+        Dans <strong>OpenPLC Editor v4</strong>, cliquez sur le bouton <strong><code>+</code></strong> en haut de l'explorateur de projet
+        &rarr; <strong>Remote Device</strong>, nommez-le <code>UsineVirtuelle</code> (protocole <strong>Modbus</strong>), puis renseignez :
+      </p>
+
+      <div class="config-grid">
+        <div class="config-item"><span>Transport</span><strong>TCP/IP</strong></div>
+        <div class="config-item"><span>IP Address (Docker Runtime v4)</span><strong><code>host.docker.internal</code></strong></div>
+        <div class="config-item"><span>Port</span><strong><code>5020</code></strong></div>
+        <div class="config-item"><span>Slave ID / Unit ID</span><strong><code>1</code></strong></div>
+      </div>
+      <p class="small-tip">
+        <em>Astuce : si vous testez avec le simulateur interne d'OpenPLC Editor v4 (hors Docker), utilisez <code>127.0.0.1</code> au lieu de <code>host.docker.internal</code>.</em>
+      </p>
+
+      <h3>Les 3 I/O Groups à ajouter dans <code>UsineVirtuelle</code></h3>
+      <table class="io-table">
+        <thead>
+          <tr>
+            <th>Nom du Groupe</th>
+            <th>Function Code Modbus</th>
+            <th>Offset</th>
+            <th>Length</th>
+            <th>Cycle Time</th>
+            <th>Adresses IEC générées</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>EntreesCapteurs</code></td>
+            <td><strong>Read Discrete Inputs (FC 02)</strong></td>
+            <td><code>0</code></td>
+            <td><code>10</code></td>
+            <td><code>50 ms</code></td>
+            <td><code>%IX0.0</code> à <code>%IX1.1</code></td>
+          </tr>
+          <tr>
+            <td><code>SortiesActionneurs</code></td>
+            <td><strong>Write Multiple Coils (FC 15)</strong></td>
+            <td><code>0</code></td>
+            <td><code>5</code></td>
+            <td><code>50 ms</code></td>
+            <td><code>%QX0.0</code> à <code>%QX0.4</code></td>
+          </tr>
+          <tr>
+            <td><code>CompteursIHM</code></td>
+            <td><strong>Write Multiple Registers (FC 16)</strong></td>
+            <td><code>0</code></td>
+            <td><code>2</code></td>
+            <td><code>100 ms</code></td>
+            <td><code>%QW0</code> à <code>%QW1</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Table Complète des Variables PLC</h3>
+      <table class="io-table">
+        <thead>
+          <tr>
+            <th>Sens</th>
+            <th>Offset Modbus</th>
+            <th>Adresse IEC</th>
+            <th>Type</th>
+            <th>Nom Conseillé</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody id="fullIoReferenceBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ONGLET 3 : LECTEUR DE TUTORIEL INTÉGRÉ -->
+  <section id="tab-tutorial" class="tab-panel">
+    <div class="tutorial-layout">
+      <aside class="tutorial-sidebar">
+        <h3>Chapitres du Tutoriel</h3>
+        <ul id="tutorialChaptersList" class="chapter-list"></ul>
+      </aside>
+      <article id="tutorialContent" class="tutorial-article">
+        <p>Chargement du tutoriel...</p>
+      </article>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+services:
+  openplc-runtime:
+    image: ghcr.io/autonomy-logic/openplc-runtime:latest
+    container_name: openplc-runtime-v4
+    restart: unless-stopped
+    ports:
+      - "8443:8443"   # API sécurisée (HTTPS/WSS) utilisée par OpenPLC Editor v4
+      - "502:502"     # Port Modbus TCP optionnel du Runtime
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # Permet au conteneur de joindre l'usine virtuelle sur le PC hôte (:5020)
+    cap_add:
+      - SYS_NICE
+      - SYS_RESOURCE
+    volumes:
+      - openplc-runtime-data:/var/run/runtime
+
+volumes:
+  openplc-runtime-data:

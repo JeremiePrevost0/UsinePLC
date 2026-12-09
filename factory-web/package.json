@@ -1,0 +1,14 @@
+{
+  "name": "plcusine-factory-web",
+  "version": "1.0.0",
+  "description": "Mini-usine virtuelle 2D avec serveur esclave Modbus TCP (Mode A) pour OpenPLC v4",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node test/verify-factory.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}
