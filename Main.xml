@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0201" xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:ns1="http://www.plcopen.org/xml/tc6_0201">
+  <fileHeader companyName="Unknown" productName="Unnamed" productVersion="1" creationDateTime="2026-12-10T11:57:35"/>
+  <contentHeader name="Unnamed" modificationDateTime="2026-12-10T11:57:35">
+    <coordinateInfo>
+      <fbd>
+        <scaling x="16" y="16"/>
+      </fbd>
+      <ld>
+        <scaling x="16" y="16"/>
+      </ld>
+      <sfc>
+        <scaling x="16" y="16"/>
+      </sfc>
+    </coordinateInfo>
+  </contentHeader>
+  <types>
+    <dataTypes/>
+    <pous>
+      <pou name="main" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="BTN_START" address="%IX0.0">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Bouton Marche (TRUE quand appuyé)]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="BTN_STOP" address="%IX0.1">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Bouton Arrêt (TRUE quand appuyé)]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="BTN_RESET" address="%IX0.2">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[	Bouton Réarmement défauts (TRUE quand appuyé)]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="ESTOP_OK" address="%IX0.3">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Arrêt d'Urgence (TRUE = normal/armé, FALSE = urgence !)]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="SENS_ENTRY" address="%IX0.4">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Capteur laser d'entrée du tapis]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="SENS_INSPECT" address="%IX0.5">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Capteur laser de présence au poste de tri]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="SENS_DEFECT" address="%IX0.6">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Capteur identifiant une boîte défectueuse au poste de tri]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="SENS_EXIT" address="%IX0.7">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Capteur laser de sortie du tapis]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="PUSHER_EXTENDED" address="%IX1.0">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Fin de course : vérin complètement sorti]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="MOTOR_THERMAL_FAULT" address="%IX1.1">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Surchauffe du moteur convoyeur]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="MOTOR_CONV" address="%QX0.0">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Moteur du convoyeur principal]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="ACT_PUSHER" address="%QX0.1">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Électrovanne du vérin pousseur (TRUE = sortir, FALSE = rentrer)]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="LIGHT_GREEN" address="%QX0.2">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Voyant Vert de la colonne lumineuse]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="LIGHT_YELLOW" address="%QX0.3">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Voyant Orange de la colonne lumineuse]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="LIGHT_RED" address="%QX0.4">
+              <type>
+                <BOOL/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Voyant Rouge de la colonne lumineuse]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="CNT_GOOD" address="%QW0">
+              <type>
+                <INT/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Compteur de boîtes conformes affiché sur l'usine]]></xhtml:p>
+              </documentation>
+            </variable>
+            <variable name="CNT_REJECT" address="%QW1">
+              <type>
+                <INT/>
+              </type>
+              <documentation>
+                <xhtml:p><![CDATA[Compteur de boîtes rejetées affiché sur l'usine]]></xhtml:p>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml:p><![CDATA[LIGHT_YELLOW := TRUE;]]></xhtml:p>
+          </ST>
+        </body>
+        <documentation>
+          <xhtml:p><![CDATA[ ]]></xhtml:p>
+        </documentation>
+      </pou>
+    </pous>
+  </types>
+  <instances>
+    <configurations>
+      <configuration name="Config0">
+        <resource name="Res0">
+          <task name="task0" priority="1" interval="T#20ms">
+            <pouInstance name="instance0" typeName="main"/>
+          </task>
+        </resource>
+      </configuration>
+    </configurations>
+  </instances>
+</project>
