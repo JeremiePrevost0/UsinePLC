@@ -1,0 +1,4 @@
+﻿name,functionCode,cycleTime,offset,length,errorHandling
+EntreesCapteurs,2,50,0,10,keep-last-value
+SortiesActionneurs,15,50,0,5,keep-last-value
+CompteursIHM,16,100,0,2,keep-last-value
