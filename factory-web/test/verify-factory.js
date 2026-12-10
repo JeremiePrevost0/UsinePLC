@@ -202,7 +202,18 @@ async function runTests() {
     const snap = simulation.getSnapshot(modbusSlave.getTelemetry());
     assert.deepEqual(snap.io.registers, [1, 1], 'Les registres %QW0 et %QW1 doivent refléter les valeurs FC16');
 
-    // 6. Test des pannes (Surchauffe thermique %IX1.1, Blocage vérin, Capteur forcé)
+    // 6. Test du Mode Test Manuel (WebSocket SET_MODE + MANUAL_COIL %QX0.0)
+    ws.send(JSON.stringify({ action: 'SET_MODE', mode: 'MANUAL' }));
+    ws.send(JSON.stringify({ action: 'MANUAL_COIL', index: 0, value: true }));
+    await new Promise((r) => setTimeout(r, 40));
+    const manualSnap = simulation.getSnapshot(modbusSlave.getTelemetry());
+    assert.equal(manualSnap.controlMode, 'MANUAL', 'Le mode doit passer en MANUAL');
+    assert.equal(manualSnap.io.coils[0], true, '%QX0.0 MOTOR_CONV doit passer à 1 en test manuel');
+    assert.equal(manualSnap.beltMoving, true, 'Le tapis doit tourner quand %QX0.0 est forcé en test manuel');
+    ws.send(JSON.stringify({ action: 'SET_MODE', mode: 'PLC' }));
+    await new Promise((r) => setTimeout(r, 40));
+
+    // 7. Test des pannes (Surchauffe thermique %IX1.1, Blocage vérin, Capteur forcé)
     simulation.setFault({ thermalFault: true, pusherJammed: true, sensorFaultTarget: 'SENS_ENTRY', sensorFaultMode: 'STUCK_1' });
     await master.writeMultipleCoils(0, [true, true, false, false, true]);
     for (let step = 0; step < 25; step++) simulation.step(0.05);

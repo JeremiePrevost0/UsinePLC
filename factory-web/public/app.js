@@ -7,6 +7,7 @@
   let state = null;
   let ws = null;
   let ioTableInitialized = false;
+  let lastRenderedEventKey = '';
   let currentChapterSlug = null;
 
   // Références DOM
@@ -220,7 +221,7 @@
     manualOverrideBox.classList.toggle('hidden', isPlc);
 
     if (!isPlc) {
-      renderManualButtons();
+      updateManualButtonValues();
     }
 
     // KPIs & Compteurs
@@ -302,14 +303,18 @@
     // Inspecteur I/O
     updateIoMonitorValues();
 
-    // Journal d'événements
-    eventsList.innerHTML = state.eventsLog
-      .slice(0, 10)
-      .map(
-        (e) =>
-          `<li class="${e.level}"><code>${e.time}</code> ${escapeHtml(e.message)}</li>`
-      )
-      .join('');
+    // Journal d'événements (ne rafraîchir le DOM que lorsqu'un nouvel événement arrive)
+    const eventKey = state.eventsLog.length ? `${state.eventsLog[0].id}:${state.eventsLog.length}` : 'empty';
+    if (eventKey !== lastRenderedEventKey) {
+      lastRenderedEventKey = eventKey;
+      eventsList.innerHTML = state.eventsLog
+        .slice(0, 10)
+        .map(
+          (e) =>
+            `<li class="${e.level}"><code>${e.time}</code> ${escapeHtml(e.message)}</li>`
+        )
+        .join('');
+    }
   }
 
   function buildStaticIoTables(meta) {
@@ -371,27 +376,38 @@
         </tr>`
       )
       .join('');
-  }
 
-  function renderManualButtons() {
-    if (!state || !state.ioMetadata) return;
-    manualTogglesContainer.innerHTML = state.ioMetadata.outputs
-      .map((o) => {
-        const active = state.io.coils[o.offset];
-        return `
-          <button type="button" class="manual-toggle-btn ${active ? 'active' : ''}" data-coil="${o.offset}">
+    // Créer les boutons de forçage manuel une seule fois (évite d'annuler le clic pendant le flux WebSocket 20 Hz)
+    manualTogglesContainer.innerHTML = meta.outputs
+      .map(
+        (o) => `
+          <button type="button" class="manual-toggle-btn" id="manual-btn-${o.offset}" data-coil="${o.offset}">
             <span><code>${o.iec}</code> ${o.name}</span>
-            <strong>${active ? 'ON (1)' : 'OFF (0)'}</strong>
-          </button>`;
-      })
+            <strong id="manual-val-${o.offset}">OFF (0)</strong>
+          </button>`
+      )
       .join('');
 
     manualTogglesContainer.querySelectorAll('.manual-toggle-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (!state) return;
         const idx = Number(btn.dataset.coil);
-        const cur = state.io.coils[idx];
+        const cur = Boolean(state.io.coils[idx]);
         sendCmd({ action: 'MANUAL_COIL', index: idx, value: !cur });
       });
+    });
+  }
+
+  function updateManualButtonValues() {
+    if (!state || !state.ioMetadata) return;
+    state.ioMetadata.outputs.forEach((o) => {
+      const active = Boolean(state.io.coils[o.offset]);
+      const btn = document.getElementById(`manual-btn-${o.offset}`);
+      const valEl = document.getElementById(`manual-val-${o.offset}`);
+      if (btn && valEl) {
+        btn.classList.toggle('active', active);
+        valEl.textContent = active ? 'ON (1)' : 'OFF (0)';
+      }
     });
   }
 
