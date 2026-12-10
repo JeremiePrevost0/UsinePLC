@@ -8,7 +8,6 @@
   let ws = null;
   let ioTableInitialized = false;
   let lastRenderedEventKey = '';
-  let currentChapterSlug = null;
 
   // Références DOM
   const plcStatusBadge = document.getElementById('plcStatusBadge');
@@ -64,9 +63,6 @@
       btn.classList.add('active');
       const target = document.getElementById(`tab-${btn.dataset.tab}`);
       if (target) target.classList.add('active');
-      if (btn.dataset.tab === 'tutorial') {
-        loadTutorialIndex();
-      }
     });
   });
 
@@ -901,158 +897,6 @@
     context.arcTo(x, y + h, x, y, r);
     context.arcTo(x, y, x + w, y, r);
     context.closePath();
-  }
-
-  // =========================================================================
-  // LECTEUR DE TUTORIEL MARKDOWN INTÉGRÉ (100% HORS-LIGNE)
-  // =========================================================================
-  async function loadTutorialIndex() {
-    const listEl = document.getElementById('tutorialChaptersList');
-    const contentEl = document.getElementById('tutorialContent');
-    try {
-      const res = await fetch('/api/tutorials');
-      const data = await res.json();
-      if (!data.chapters || data.chapters.length === 0) {
-        listEl.innerHTML = '<li>Aucun chapitre trouvé.</li>';
-        return;
-      }
-
-      listEl.innerHTML = data.chapters
-        .map(
-          (c) => `
-          <li>
-            <button type="button" class="chapter-btn ${c.slug === currentChapterSlug ? 'active' : ''}" data-slug="${c.slug}">
-              ${escapeHtml(c.title)}
-            </button>
-          </li>`
-        )
-        .join('');
-
-      listEl.querySelectorAll('.chapter-btn').forEach((btn) => {
-        btn.addEventListener('click', () => loadTutorialChapter(btn.dataset.slug));
-      });
-
-      if (!currentChapterSlug) {
-        await loadTutorialChapter(data.chapters[0].slug);
-      }
-    } catch (err) {
-      contentEl.innerHTML = `<p>Impossible de charger les chapitres : ${escapeHtml(err.message)}</p>`;
-    }
-  }
-
-  async function loadTutorialChapter(slug) {
-    currentChapterSlug = slug;
-    document.querySelectorAll('.chapter-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset.slug === slug);
-    });
-    const contentEl = document.getElementById('tutorialContent');
-    try {
-      const res = await fetch(`/api/tutorials/${encodeURIComponent(slug)}`);
-      const data = await res.json();
-      contentEl.innerHTML = renderMarkdownSimple(data.markdown || '');
-    } catch (err) {
-      contentEl.innerHTML = `<p>Erreur de lecture : ${escapeHtml(err.message)}</p>`;
-    }
-  }
-
-  function renderMarkdownSimple(md) {
-    const lines = md.replace(/\r\n/g, '\n').split('\n');
-    const html = [];
-    let inCode = false;
-    let codeBuffer = [];
-    let inTable = false;
-    let tableRows = [];
-    let inList = false;
-
-    const flushList = () => {
-      if (inList) {
-        html.push('</ul>');
-        inList = false;
-      }
-    };
-
-    const flushTable = () => {
-      if (!inTable) return;
-      inTable = false;
-      if (tableRows.length === 0) return;
-      let out = '<table>';
-      tableRows.forEach((row, idx) => {
-        if (idx === 1 && /^[\s|:-]+$/.test(row)) return;
-        const cells = row
-          .replace(/^\||\|$/g, '')
-          .split('|')
-          .map((c) => formatInlineMd(c.trim()));
-        const tag = idx === 0 ? 'th' : 'td';
-        out += `<tr>${cells.map((c) => `<${tag}>${c}</${tag}>`).join('')}</tr>`;
-      });
-      out += '</table>';
-      html.push(out);
-      tableRows = [];
-    };
-
-    for (const line of lines) {
-      if (line.startsWith('```')) {
-        flushList();
-        flushTable();
-        if (!inCode) {
-          inCode = true;
-          codeBuffer = [];
-        } else {
-          inCode = false;
-          html.push(`<pre><code>${escapeHtml(codeBuffer.join('\n'))}</code></pre>`);
-        }
-        continue;
-      }
-
-      if (inCode) {
-        codeBuffer.push(line);
-        continue;
-      }
-
-      if (line.trim().startsWith('|') && line.trim().endsWith('|')) {
-        flushList();
-        inTable = true;
-        tableRows.push(line.trim());
-        continue;
-      } else {
-        flushTable();
-      }
-
-      if (/^#{1,3}\s+/.test(line)) {
-        flushList();
-        const level = line.match(/^#+/)[0].length;
-        const text = formatInlineMd(line.replace(/^#{1,3}\s+/, ''));
-        html.push(`<h${level}>${text}</h${level}>`);
-      } else if (/^>\s?/.test(line)) {
-        flushList();
-        html.push(`<blockquote>${formatInlineMd(line.replace(/^>\s?/, ''))}</blockquote>`);
-      } else if (/^[-*]\s+/.test(line) || /^\d+\.\s+/.test(line)) {
-        if (!inList) {
-          html.push('<ul>');
-          inList = true;
-        }
-        html.push(`<li>${formatInlineMd(line.replace(/^([-*]|\d+\.)\s+/, ''))}</li>`);
-      } else if (line.trim() === '---') {
-        flushList();
-        html.push('<hr />');
-      } else if (line.trim() === '') {
-        flushList();
-      } else {
-        flushList();
-        html.push(`<p>${formatInlineMd(line)}</p>`);
-      }
-    }
-
-    flushList();
-    flushTable();
-    return html.join('\n');
-  }
-
-  function formatInlineMd(text) {
-    return escapeHtml(text)
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*([^*]+)\*/g, '<em>$1</em>');
   }
 
   function escapeHtml(str) {

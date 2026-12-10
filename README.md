@@ -3,7 +3,7 @@
 Ce projet pédagogique reproduit une **ligne industrielle de convoyage et de tri automatisé** divisée en deux systèmes indépendants reliés en temps réel par le protocole industriel **Modbus TCP (Mode A)** :
 
 1. **`factory-web/` (Partie 1 — L'Usine Virtuelle en `localhost:3000`)** : simulation physique 2D dans le navigateur (convoyeur motorisé, boîtes conformes et défectueuses, capteurs photoélectriques, vérin pneumatique pousseur, colonne lumineuse, pupitre opérateur, injection de 5 types de pannes et inspecteur d'entrées/sorties en direct), couplée à un serveur esclave Modbus TCP sur le port **`5020`**.
-2. **`plc-openplc/` (Partie 2 — L'Automate Virtuel OpenPLC v4 & Tutoriel Débutant)** : infrastructure Docker pour **OpenPLC Runtime v4** et parcours pédagogique complet en **7 chapitres** apprenant à un débutant comment programmer lui-même le PLC en **Structured Text** dans **OpenPLC Editor v4** (sans aucun programme solution pré-codé).
+2. **`plc-openplc/` (Partie 2 — L'Automate Virtuel OpenPLC v4)** : infrastructure Docker pour **OpenPLC Runtime v4**
 
 ---
 
@@ -19,21 +19,13 @@ PLCUsine/
 │   │   ├── simulation.js                  # Moteur physique 2D (20 Hz), capteurs, vérin & pannes
 │   │   └── modbus-slave.js                # Serveur Esclave Modbus TCP Mode A (FC02, FC15, FC16)
 │   ├── public/
-│   │   ├── index.html                     # Interface SCADA 2D, pupitre, pannes, aide I/O & lecteur tuto
+│   │   ├── index.html                     # Interface SCADA 2D, pupitre, pannes & aide-mémoire I/O
 │   │   ├── styles.css
 │   │   └── app.js
 │   └── test/
 │       └── verify-factory.js              # Tests d'intégration physique + trames Modbus TCP
 └── plc-openplc/                           # PARTIE 2 : OpenPLC Runtime v4 & Tutoriel Structured Text
     ├── docker-compose.yml                 # Conteneur officiel OpenPLC Runtime v4 (:8443)
-    └── tutoriel/
-        ├── 00-comprendre-un-plc.md        # Cycle de scrutation (Scan Cycle), %IX/%QX/%QW & Modbus
-        ├── 01-installation-et-liaison.md  # Connecter OpenPLC Editor v4, Runtime Docker & Usine (:5020)
-        ├── 02-initiation-structured-text.md # Syntaxe ST par l'exemple (:=, IF, auto-maintien, TON, R_TRIG, CTU)
-        ├── 03-etape1-marche-arret.md      # TP 1 : Auto-maintien Marche/Arrêt & colonne lumineuse
-        ├── 04-etape2-tri-automatique.md   # TP 2 : Détection boîte défectueuse & cycle du vérin pousseur
-        ├── 05-etape3-securites-pannes.md  # TP 3 : Arrêt d'Urgence, surchauffe, bourrage colis & vérin bloqué
-        └── 06-etape4-comptage-recette.md  # TP 4 : Compteurs de production (%QW0/%QW1) & recette finale
 ```
 
 ---
@@ -50,13 +42,11 @@ npm install
 npm start
 ```
 
-Ouvrez ensuite **`http://localhost:3000`** dans votre navigateur :
-- Vous pouvez basculer temporairement sur **`Test Manuel`** (en haut à droite) pour actionner le moteur et le vérin à la souris et observer la réaction des capteurs `%IX`.
-- Vous pouvez également lire les 7 chapitres du tutoriel directement dans l'onglet **`Tutoriel Débutant Étape par Étape`** de l'interface web !
+Ouvrez ensuite **`http://localhost:3000`** dans votre navigateur. Vous pouvez basculer temporairement sur **`Test Manuel`** (en haut à droite) pour actionner le moteur et le vérin à la souris et observer la réaction des capteurs `%IX`.
 
 ### 2. Lancer OpenPLC Runtime v4 (Partie 2)
 
-Prérequis : **Docker Desktop** lancé + **OpenPLC Editor v4** installé sur Windows (`https://autonomylogic.com/`).
+Prérequis : **Docker Desktop** lancé + **OpenPLC Editor v4** installé (`https://autonomylogic.com/`).
 
 ```powershell
 cd plc-openplc
@@ -64,10 +54,6 @@ docker compose up -d
 ```
 
 Le Runtime écoute sur **`localhost:8443`** (pour recevoir vos programmes depuis OpenPLC Editor v4) et peut joindre le serveur Modbus de l'usine via **`host.docker.internal:5020`**.
-
-### 3. Suivre le Tutoriel Pas à Pas
-
-Commencez par ouvrir **[plc-openplc/tutoriel/00-comprendre-un-plc.md](plc-openplc/tutoriel/00-comprendre-un-plc.md)** (ou l'onglet **Tutoriel** sur `http://localhost:3000`) et suivez les étapes dans l'ordre jusqu'au cahier de recette finale !
 
 ---
 

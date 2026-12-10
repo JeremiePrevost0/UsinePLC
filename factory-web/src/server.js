@@ -2,7 +2,6 @@
 
 const http = require('node:http');
 const path = require('node:path');
-const fs = require('node:fs');
 const express = require('express');
 const { WebSocketServer } = require('ws');
 const { FactorySimulation } = require('./simulation');
@@ -38,50 +37,9 @@ function createFactoryApp(options = {}) {
     simulation._logEvent('WARN', 'Connexion Modbus OpenPLC fermée — sorties automate remises à 0 par sécurité.');
   });
 
-  // API REST de diagnostic et consultation des chapitres du tutoriel depuis le navigateur
-  const tutorialDir = path.join(__dirname, '..', '..', 'plc-openplc', 'tutoriel');
-
+  // API REST de diagnostic de l'état de l'usine
   app.get('/api/status', (_req, res) => {
     res.json(simulation.getSnapshot(modbusSlave.getTelemetry()));
-  });
-
-  app.get('/api/tutorials', (_req, res) => {
-    try {
-      if (!fs.existsSync(tutorialDir)) {
-        return res.json({ chapters: [] });
-      }
-      const files = fs
-        .readdirSync(tutorialDir)
-        .filter((f) => f.endsWith('.md'))
-        .sort();
-
-      const chapters = files.map((filename) => {
-        const content = fs.readFileSync(path.join(tutorialDir, filename), 'utf8');
-        const titleMatch = content.match(/^#\s+(.+)$/m);
-        return {
-          slug: filename.replace(/\.md$/, ''),
-          filename,
-          title: titleMatch ? titleMatch[1].trim() : filename
-        };
-      });
-      res.json({ chapters });
-    } catch (err) {
-      res.status(500).json({ error: err.message });
-    }
-  });
-
-  app.get('/api/tutorials/:slug', (req, res) => {
-    try {
-      const safeName = `${path.basename(req.params.slug)}.md`;
-      const fullPath = path.join(tutorialDir, safeName);
-      if (!fs.existsSync(fullPath)) {
-        return res.status(404).json({ error: 'Chapitre introuvable.' });
-      }
-      const markdown = fs.readFileSync(fullPath, 'utf8');
-      res.json({ slug: req.params.slug, markdown });
-    } catch (err) {
-      res.status(500).json({ error: err.message });
-    }
   });
 
   const httpServer = http.createServer(app);

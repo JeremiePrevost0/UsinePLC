@@ -640,7 +640,7 @@ code {
   color: #052e16;
 }
 
-/* ONGLET AIDE-MÉMOIRE & TUTORIEL */
+/* ONGLET AIDE-MÉMOIRE I/O */
 .doc-container {
   background: var(--bg-panel);
   border: 1px solid var(--border);
@@ -687,110 +687,4 @@ code {
 .io-table th {
   background: var(--bg-panel-alt);
   color: #cbd5e1;
-}
-
-.tutorial-layout {
-  display: grid;
-  grid-template-columns: 290px 1fr;
-  gap: 18px;
-}
-
-@media (max-width: 960px) {
-  .tutorial-layout {
-    grid-template-columns: 1fr;
-  }
-}
-
-.tutorial-sidebar {
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px;
-  align-self: start;
-}
-
-.tutorial-sidebar h3 {
-  margin: 0 0 10px;
-  font-size: 0.95rem;
-}
-
-.chapter-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.chapter-btn {
-  width: 100%;
-  text-align: left;
-  background: var(--bg-panel-alt);
-  border: 1px solid var(--border);
-  color: var(--text-main);
-  padding: 9px 11px;
-  border-radius: 8px;
-  font-size: 0.83rem;
-  cursor: pointer;
-}
-
-.chapter-btn.active {
-  border-color: var(--cyan);
-  background: rgba(34, 211, 238, 0.12);
-  color: #fff;
-  font-weight: 600;
-}
-
-.tutorial-article {
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 22px 28px;
-  max-width: 960px;
-}
-
-.tutorial-article h1,
-.tutorial-article h2,
-.tutorial-article h3 {
-  color: #f8fafc;
-}
-
-.tutorial-article pre {
-  background: #090d16;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 13px 15px;
-  overflow-x: auto;
-}
-
-.tutorial-article pre code {
-  background: transparent;
-  padding: 0;
-  color: #e2e8f0;
-}
-
-.tutorial-article blockquote {
-  margin: 14px 0;
-  padding: 10px 15px;
-  border-left: 4px solid var(--cyan);
-  background: rgba(34, 211, 238, 0.08);
-  border-radius: 0 8px 8px 0;
-}
-
-.tutorial-article table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 14px 0;
-  font-size: 0.86rem;
-}
-
-.tutorial-article th,
-.tutorial-article td {
-  border: 1px solid var(--border);
-  padding: 8px 10px;
-}
-
-.tutorial-article th {
-  background: var(--bg-panel-alt);
 }

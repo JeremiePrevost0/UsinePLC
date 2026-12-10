@@ -116,12 +116,9 @@ async function runTests() {
   await master.connect();
 
   try {
-    // 1. Vérification HTTP & API Tutoriel
+    // 1. Vérification HTTP
     const htmlRes = await fetch(`http://127.0.0.1:${httpPort}/`);
     assert.equal(htmlRes.status, 200, 'Page index.html accessible');
-    const tutRes = await fetch(`http://127.0.0.1:${httpPort}/api/tutorials`);
-    const tutJson = await tutRes.json();
-    assert.equal(tutJson.chapters.length, 7, 'Les 7 chapitres du tutoriel doivent être exposés par /api/tutorials');
 
     // 2. Vérification WebSocket + lecture FC02 des entrées (%IX0.0 .. %IX1.1)
     const ws = new WebSocket(`ws://127.0.0.1:${httpPort}`);
