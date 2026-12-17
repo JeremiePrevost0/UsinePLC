@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <project xmlns="http://www.plcopen.org/xml/tc6_0201" xmlns:xsd="http://www.w3.org/2001/XMLSchema-instance" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:ns1="http://www.plcopen.org/xml/tc6_0201">
-  <fileHeader companyName="Unknown" productName="Unnamed" productVersion="1" creationDateTime="2026-12-10T11:57:35"/>
-  <contentHeader name="Unnamed" modificationDateTime="2026-12-10T11:57:35">
+  <fileHeader companyName="Unknown" productName="Unnamed" productVersion="1" creationDateTime="2026-12-17T11:53:48"/>
+  <contentHeader name="Unnamed" modificationDateTime="2026-12-17T11:53:48">
     <coordinateInfo>
       <fbd>
         <scaling x="16" y="16"/>
@@ -20,14 +20,6 @@
       <pou name="main" pouType="program">
         <interface>
           <localVars>
-            <variable name="BTN_START" address="%IX0.0">
-              <type>
-                <BOOL/>
-              </type>
-              <documentation>
-                <xhtml:p><![CDATA[Bouton Marche (TRUE quand appuyé)]]></xhtml:p>
-              </documentation>
-            </variable>
             <variable name="BTN_STOP" address="%IX0.1">
               <type>
                 <BOOL/>
@@ -41,7 +33,7 @@
                 <BOOL/>
               </type>
               <documentation>
-                <xhtml:p><![CDATA[	Bouton Réarmement défauts (TRUE quand appuyé)]]></xhtml:p>
+                <xhtml:p><![CDATA[Bouton Réarmement défauts (TRUE quand appuyé)]]></xhtml:p>
               </documentation>
             </variable>
             <variable name="ESTOP_OK" address="%IX0.3">
