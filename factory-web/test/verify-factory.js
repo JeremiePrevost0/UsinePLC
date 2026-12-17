@@ -210,16 +210,30 @@ async function runTests() {
     ws.send(JSON.stringify({ action: 'SET_MODE', mode: 'PLC' }));
     await new Promise((r) => setTimeout(r, 40));
 
-    // 7. Test des pannes (Surchauffe thermique %IX1.1, Blocage vérin, Capteur forcé)
+    // 7. Test des pannes (Surchauffe thermique %IX1.1, Grippage persistant vérin + boîte devant capteurs, Capteur forcé)
+    simulation.spawnBox(true, simulation.getSnapshot().geometry.SENS_INSPECT_X);
     simulation.setFault({ thermalFault: true, pusherJammed: true, sensorFaultTarget: 'SENS_ENTRY', sensorFaultMode: 'STUCK_1' });
-    await master.writeMultipleCoils(0, [true, true, false, false, true]);
-    for (let step = 0; step < 25; step++) simulation.step(0.05);
+    await master.writeMultipleCoils(0, [false, true, false, false, true]);
+    for (let step = 0; step < 35; step++) simulation.step(0.05); // 1.75 s (> 1500 ms)
     modbusSlave.setDiscreteInputs(simulation.discreteInputs);
 
     const faultInputs = await master.readDiscreteInputs(0, 10);
     assert.equal(faultInputs[9], true, 'Surchauffe moteur doit activer %IX1.1');
     assert.equal(faultInputs[8], false, 'Vérin bloqué ne doit jamais atteindre %IX1.0');
+    assert.equal(faultInputs[5], true, 'La boîte devant le vérin bloqué doit rester détectée par SENS_INSPECT (%IX0.5)');
+    assert.equal(faultInputs[6], true, 'La boîte devant le vérin bloqué doit rester détectée par SENS_DEFECT (%IX0.6)');
     assert.equal(faultInputs[4], true, 'Capteur SENS_ENTRY forcé STUCK_1 doit valoir 1 même sans boîte');
+
+    // Même si le PLC coupe ACT_PUSHER (%QX0.1 = 0), la tige grippée doit rester physiquement bloquée à mi-course
+    await master.writeMultipleCoils(0, [false, false, false, false, true]);
+    for (let step = 0; step < 20; step++) simulation.step(0.05);
+    assert.equal(simulation.pusher.stroke, 0.36, 'Le vérin grippé doit rester bloqué à mi-course même quand %QX0.1 = 0');
+    assert.equal(simulation.pusher.stalled, true, 'L’état visuel stalled doit rester actif tant que la panne n’est pas réparée');
+
+    // Réparation de la panne vérin : le ressort ramène immédiatement la tige à 0
+    simulation.setFault({ pusherJammed: false });
+    for (let step = 0; step < 20; step++) simulation.step(0.05);
+    assert.equal(simulation.pusher.stroke, 0, 'Une fois débloqué, le ressort doit ramener le vérin au repos (0)');
 
     ws.close();
     console.log('✅ TOUS LES TESTS PHYSIQUES, WEBSOCKET ET MODBUS TCP (FC02 / FC15 / FC16) ONT RÉUSSI !');

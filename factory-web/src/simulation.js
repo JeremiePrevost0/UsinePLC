@@ -98,7 +98,8 @@ class FactorySimulation {
     // État physique interne
     this.pusher = {
       stroke: 0, // 0.0 (rentré) -> 1.0 (complètement sorti)
-      stalled: false
+      stalled: false,
+      mechanicallyLocked: false // Grippé physiquement à mi-course tant que la panne n'est pas réparée
     };
 
     this.boxes = [];
@@ -256,7 +257,9 @@ class FactorySimulation {
       if (this.faults.pusherJammed) {
         this._logEvent('FAULT', 'Panne injectée : Blocage mécanique du vérin pousseur à mi-course !');
       } else {
-        this._logEvent('INFO', 'Vérin pousseur débloqué.');
+        this.pusher.mechanicallyLocked = false;
+        this.pusher.stalled = false;
+        this._logEvent('INFO', 'Vérin pousseur débloqué (le ressort peut ramener la tige).');
       }
     }
 
@@ -288,6 +291,8 @@ class FactorySimulation {
     this.faults.thermalFault = false;
     this.faults.pusherJammed = false;
     this.faults.sensorFaultTarget = 'NONE';
+    this.pusher.mechanicallyLocked = false;
+    this.pusher.stalled = false;
     for (const b of this.boxes) b.jammed = false;
     this._logEvent('INFO', 'Toutes les pannes simulées ont été effacées.');
   }
@@ -304,6 +309,7 @@ class FactorySimulation {
     };
     this.pusher.stroke = 0;
     this.pusher.stalled = false;
+    this.pusher.mechanicallyLocked = false;
     this.buttons.estopOk = true;
     this.clearAllFaults();
     this._computeSensorsAndInputs(Date.now());
@@ -373,21 +379,33 @@ class FactorySimulation {
       this.spawnBox(isDefect);
     }
 
-    // Cinématique du vérin pneumatique pousseur
-    this.pusher.stalled = false;
-    if (pusherCmd) {
-      const maxStroke = this.faults.pusherJammed ? 0.42 : 1.0;
+    // Cinématique du vérin pneumatique pousseur (avec grippage mécanique persistant)
+    const JAM_STROKE = 0.36;
+    if (!this.faults.pusherJammed) {
+      this.pusher.mechanicallyLocked = false;
+    }
+
+    if (this.pusher.mechanicallyLocked) {
+      // Tant que le vérin est grippé mécaniquement, sa tige reste coincée même si l'électrovanne (%QX0.1) retombe à 0
+      this.pusher.stalled = true;
+    } else if (pusherCmd) {
+      const maxStroke = this.faults.pusherJammed ? JAM_STROKE : 1.0;
       this.pusher.stroke = Math.min(maxStroke, this.pusher.stroke + 3.1 * dtSeconds);
-      if (this.faults.pusherJammed && this.pusher.stroke >= 0.41) {
+      if (this.faults.pusherJammed && this.pusher.stroke >= JAM_STROKE - 0.005) {
+        this.pusher.stroke = JAM_STROKE;
+        this.pusher.mechanicallyLocked = true;
         this.pusher.stalled = true;
+      } else {
+        this.pusher.stalled = false;
       }
     } else {
+      this.pusher.stalled = false;
       this.pusher.stroke = Math.max(0.0, this.pusher.stroke - 3.4 * dtSeconds);
     }
 
     const pusherFaceY = GEOMETRY.PUSHER_REST_Y + this.pusher.stroke * GEOMETRY.PUSHER_TRAVEL;
     const pusherLeftX = GEOMETRY.PUSHER_X - GEOMETRY.PUSHER_W / 2;
-    const pusherRightX = GEOMETRY.PUSHER_X + GEOMETRY.PUSHER_W / 2;
+    const ejectEdgeY = GEOMETRY.BELT_Y + GEOMETRY.BELT_HALF_H + 2; // Bord réel du tapis vers la goulotte (aucune zone morte)
 
     // Action du vérin sur les boîtes situées devant lui
     for (const box of this.boxes) {
@@ -397,7 +415,7 @@ class FactorySimulation {
           const pushedCenterY = pusherFaceY + GEOMETRY.BOX_H / 2;
           if (pushedCenterY > box.y && !box.jammed) {
             box.y = pushedCenterY;
-            if (box.y > GEOMETRY.BELT_Y + 18) {
+            if (box.y >= ejectEdgeY) {
               box.state = 'EJECTING';
             }
           }
@@ -448,16 +466,18 @@ class FactorySimulation {
       }
 
       box.x = nextX;
+      // Guides latéraux du convoyeur : recentrent doucement une boîte qui aurait été décalée mais non éjectée
+      if (box.x > GEOMETRY.PUSHER_X + GEOMETRY.PUSHER_W / 2 && box.y > GEOMETRY.BELT_Y) {
+        box.y = Math.max(GEOMETRY.BELT_Y, box.y - 90 * dtSeconds);
+      }
     }
 
     // Finalisation des boîtes éjectées ou arrivées en fin de convoyeur
     const remainingBoxes = [];
     for (const box of this.boxes) {
       if (box.state === 'EJECTING') {
-        // Une fois poussée hors du bord du tapis (y > 228), la boîte glisse dans la goulotte de rejet
-        if (box.y >= GEOMETRY.BELT_Y + GEOMETRY.BELT_HALF_H + 6) {
-          box.y += 170 * dtSeconds;
-        }
+        // Franchissement du bord du tapis : la boîte glisse immédiatement dans la goulotte de rejet (aucune zone morte)
+        box.y += 175 * dtSeconds;
         if (box.y >= 298) {
           if (box.isDefect) {
             this.physicalStats.defectsRejected += 1;
@@ -491,12 +511,13 @@ class FactorySimulation {
   }
 
   _computeSensorsAndInputs(now) {
+    const maxBeltDetectHalfY = GEOMETRY.BELT_HALF_H + 2;
     const beamHit = (sensorX) =>
       this.boxes.some(
         (b) =>
           b.state === 'ON_BELT' &&
           Math.abs(b.x - sensorX) <= GEOMETRY.BOX_W / 2 &&
-          Math.abs(b.y - GEOMETRY.BELT_Y) < 32
+          Math.abs(b.y - GEOMETRY.BELT_Y) < maxBeltDetectHalfY
       );
 
     const defectAtInspect = this.boxes.some(
@@ -504,7 +525,7 @@ class FactorySimulation {
         b.state === 'ON_BELT' &&
         b.isDefect &&
         Math.abs(b.x - GEOMETRY.SENS_INSPECT_X) <= GEOMETRY.BOX_W / 2 &&
-        Math.abs(b.y - GEOMETRY.BELT_Y) < 32
+        Math.abs(b.y - GEOMETRY.BELT_Y) < maxBeltDetectHalfY
     );
 
     this.rawSensors = {

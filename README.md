@@ -64,12 +64,3 @@ Le Runtime écoute sur **`localhost:8443`** (pour recevoir vos programmes depuis
 | `EntreesCapteurs` | `Read Discrete Inputs (FC 02)` | `0` | `10` | `%IX0.0` .. `%IX1.1` | Pupitre (`START`, `STOP`, `RESET`, `ESTOP_OK`), 4 capteurs tapis, fin de course vérin, défaut thermique |
 | `SortiesActionneurs` | `Write Multiple Coils (FC 15)` | `0` | `5` | `%QX0.0` .. `%QX0.4` | Moteur convoyeur, vérin pousseur, voyants Vert / Orange / Rouge |
 | `CompteursIHM` | `Write Multiple Registers (FC 16)` | `0` | `2` | `%QW0` .. `%QW1` | Compteurs de boîtes conformes et boîtes rejetées |
-
----
-
-## Lancer les Tests Automatisés de l'Usine
-
-```powershell
-cd factory-web
-npm test
-```
